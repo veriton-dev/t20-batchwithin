@@ -1,0 +1,42 @@
+$ python3 property_test.py --trials 400
+PASS size trigger fires immediately at the K-th arrival
+PASS window fires at exactly open + D, not before
+PASS no starvation under a 1/tick upstream (3 window chunks)
+PASS pulling never restarts the window
+PASS idle stream fires the deadline exactly once
+PASS ticking an empty stream emits nothing
+PASS a late arrival closes the expired chunk then opens a new window
+PASS exactly-once delivery across 120 interleavings
+PASS byte-identical output across repeated runs
+PASS property: 400 random schedules, seed 20261128
+
+Reproducer: naive batchWithin over 400 schedules
+  INV-5 violated on 376/400 schedules (first example k=5 d=1 ops=86)
+  24/400 schedules ran clean; the correct implementation breaks none
+
+  targeted naive defects:
+    pull-reset:  3 pulls then tick(+D) emits 0 chunk(s); deadline moved to 20 (correct: 1 chunk)
+    empty chunk: a stale deadline emits 1 chunk(s) of [0] items (correct: 0)
+
+  latency under a 1-item-per-tick upstream (k=1000, d=50):
+    naive    none
+    correct  first chunk at t=50 (50 items, window)
+
+$ python3 property_test.py --trials 400 --seed 20261129   # different seed
+
+Reproducer: naive batchWithin over 400 schedules
+  INV-5 violated on 383/400 schedules (first example k=1 d=5 ops=265)
+  17/400 schedules ran clean; the correct implementation breaks none
+
+  targeted naive defects:
+    pull-reset:  3 pulls then tick(+D) emits 0 chunk(s); deadline moved to 20 (correct: 1 chunk)
+    empty chunk: a stale deadline emits 1 chunk(s) of [0] items (correct: 0)
+
+  latency under a 1-item-per-tick upstream (k=1000, d=50):
+    naive    none
+    correct  first chunk at t=50 (50 items, window)
+
+$ python3 property_test.py --trials 2000
+PASS property: 2000 random schedules, seed 20261128
+  INV-5 violated on 1894/2000 schedules (first example k=5 d=1 ops=86)
+  106/2000 schedules ran clean; the correct implementation breaks none
